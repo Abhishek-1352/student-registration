@@ -4,6 +4,7 @@ import { db } from "../firebase";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { useAuth } from "../context/AuthContext";
 import { Link } from "react-router-dom";
+import OptionsBar from "../components/OptionsBar";
 
 export default function Dashboard() {
   const { currentUser, userDoc } = useAuth();
@@ -21,6 +22,7 @@ export default function Dashboard() {
 
   return (
     <div>
+         
          
 
       <h2>Welcome {userDoc?.name ?? currentUser?.email}</h2>

@@ -19,7 +19,7 @@ export default function Navbar() {
         <div className="flex justify-between h-16 items-center">
           {/* Logo / Brand */}
           <Link to="/" className="text-2xl font-bold text-indigo-600">
-            SynergySphere
+            CampusHub
           </Link>
 
           {/* Desktop Links */}
@@ -27,17 +27,10 @@ export default function Navbar() {
             <Link to="/" className="text-gray-700 hover:text-indigo-500 font-medium transition">
               Dashboard
             </Link>
-            <Link to="/add" className="text-gray-700 hover:text-indigo-500 font-medium transition">
-              Add Item
-            </Link>
-            <Link to="/browse" className="text-gray-700 hover:text-indigo-500 font-medium transition">
-              Browse & Borrow
-            </Link>
+            
+            
             <Link to="/history" className="text-gray-700 hover:text-indigo-500 font-medium transition">
               Borrowings
-            </Link>
-            <Link to="/profile" className="text-gray-700 hover:text-indigo-500 font-medium transition">
-              Profile
             </Link>
           </div>
 

@@ -10,6 +10,7 @@ import History from "./pages/History";
 import Profile from "./pages/Profile";
 import Navbar from "./components/Navbar";
 import { useAuth } from "./context/AuthContext";
+import OptionsBar from "./components/OptionsBar";
 
 function PrivateRoute({ children }) {
   const { currentUser } = useAuth();
@@ -21,6 +22,7 @@ export default function App() {
   return (
     <>
       <Navbar />
+      <OptionsBar/>
       <div style={{ padding: 20 }}>
         <Routes>
           <Route path="/signup" element={<Signup />} />
