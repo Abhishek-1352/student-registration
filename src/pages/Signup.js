@@ -4,6 +4,8 @@ import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth, db } from "../firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { useNavigate, Link } from "react-router-dom";
+import Spline from '@splinetool/react-spline';
+
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -35,11 +37,9 @@ export default function Signup() {
         
         {/* Left Side - Image */}
         <div className="w-1/2 hidden md:block">
-          <img
-            src="/signup-image.jpg" // replace with your image path
-            alt="Signup Visual"
-            className="h-full w-full object-cover"
-          />
+          <Spline
+        scene="https://prod.spline.design/FJepWtXiES6sznGy/scene.splinecode" 
+      />
         </div>
 
         {/* Right Side - Form */}

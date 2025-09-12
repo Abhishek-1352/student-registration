@@ -7,6 +7,8 @@ import { useNavigate, Link } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
+import Spline from '@splinetool/react-spline';
+
 
 
 export default function Login() {
@@ -60,11 +62,9 @@ export default function Login() {
         
         {/* Left Side - Image */}
         <div className="w-1/2 hidden md:block">
-          <img
-            src="/login-image.jpg"
-            alt="Login Visual"
-            className="h-full w-full object-cover"
-          />
+          <Spline
+        scene="https://prod.spline.design/FJepWtXiES6sznGy/scene.splinecode" 
+      />
         </div>
 
         {/* Right Side - Form */}
