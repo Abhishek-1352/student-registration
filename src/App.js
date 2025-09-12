@@ -11,6 +11,7 @@ import Profile from "./pages/Profile";
 import Navbar from "./components/Navbar";
 import { useAuth } from "./context/AuthContext";
 import OptionsBar from "./components/OptionsBar";
+import ChatPage from "./pages/ChatPage";
 
 function PrivateRoute({ children }) {
   const { currentUser } = useAuth();
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/add" element={<PrivateRoute><AddItem /></PrivateRoute>} />
           <Route path="/browse" element={<PrivateRoute><BorrowItems /></PrivateRoute>} />
           <Route path="/history" element={<PrivateRoute><History /></PrivateRoute>} />
+          <Route path="/chat" element={<ChatPage />} />
           <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
         </Routes>
       </div>

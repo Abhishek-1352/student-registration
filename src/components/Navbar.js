@@ -18,8 +18,10 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           {/* Logo / Brand */}
-          <Link to="/" className="text-2xl font-bold text-indigo-600">
-            CampusHub
+          <Link to="/" className="text-2xl font-bold text-indigo-600 flex">
+          <span><img src="/campushubLogo.png" alt="CampusHub" className="h-12 w-auto" /></span>
+          <span>CampusHub</span>
+            
           </Link>
 
           {/* Desktop Links */}
