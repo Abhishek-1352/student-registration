@@ -1,9 +1,13 @@
 // src/pages/Login.js
 import React, { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { toast } from "react-toastify";
 import { auth } from "../firebase";
 import { useNavigate, Link } from "react-router-dom";
+import { FcGoogle } from "react-icons/fc";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "../firebase";
+
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -21,6 +25,35 @@ export default function Login() {
     }
   };
 
+ const handleGoogleLogin = async () => {
+  const provider = new GoogleAuthProvider();
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+
+    // check if user exists in Firestore
+    const userRef = doc(db, "users", user.uid);
+    const docSnap = await getDoc(userRef);
+
+    if (!docSnap.exists()) {
+      // create new user in Firestore
+      await setDoc(userRef, {
+        name: user.displayName || "No Name",
+        email: user.email,
+        score: 0,
+        trustScore: 0,
+        createdAt: serverTimestamp(),
+      });
+    }
+
+    navigate("/");
+  } catch (err) {
+    console.log(err.message);
+    toast.error(err.message);
+  }
+};
+
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-indigo-500 to-purple-500 p-4">
       <div className="bg-white rounded-2xl shadow-lg flex max-w-4xl w-full overflow-hidden">
@@ -28,7 +61,7 @@ export default function Login() {
         {/* Left Side - Image */}
         <div className="w-1/2 hidden md:block">
           <img
-            src="/login-image.jpg" // replace with your image path
+            src="/login-image.jpg"
             alt="Login Visual"
             className="h-full w-full object-cover"
           />
@@ -38,6 +71,7 @@ export default function Login() {
         <div className="w-full md:w-1/2 p-8 sm:p-12">
           <h2 className="text-3xl font-bold text-gray-800 mb-6">Welcome Back!</h2>
           <p className="text-gray-500 mb-8">Please log in to your account</p>
+
           <form onSubmit={handleLogin} className="space-y-6">
             <input
               required
@@ -62,6 +96,22 @@ export default function Login() {
               Login
             </button>
           </form>
+
+          {/* OR Divider */}
+          <div className="flex items-center my-4">
+            <hr className="flex-1 border-gray-300" />
+            <span className="mx-2 text-gray-400">or</span>
+            <hr className="flex-1 border-gray-300" />
+          </div>
+
+          {/* Google Login */}
+          <button
+            onClick={handleGoogleLogin}
+            className="w-full flex items-center justify-center border border-gray-300 rounded-lg py-3 hover:shadow-md transition"
+          >
+            <FcGoogle size={24} className="mr-2" /> Sign in with Google
+          </button>
+
           <p className="mt-6 text-gray-500">
             No account?{" "}
             <Link to="/signup" className="text-indigo-500 hover:underline">

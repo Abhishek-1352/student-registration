@@ -8,13 +8,27 @@ function History() {
   const { currentUser } = useAuth();
   const [records, setRecords] = useState([]);
   const [userMap, setUserMap] = useState({});
+  const [itemMap, setItemMap] = useState({});
 
+  // Fetch user name by uid
   const fetchUserName = async (uid) => {
     if (userMap[uid]) return userMap[uid];
     const userDoc = await getDoc(doc(db, "users", uid));
     if (userDoc.exists()) {
       const name = userDoc.data().name || "Unknown";
       setUserMap(prev => ({ ...prev, [uid]: name }));
+      return name;
+    }
+    return "Unknown";
+  };
+
+  // Fetch item name by itemId
+  const fetchItemName = async (itemId) => {
+    if (itemMap[itemId]) return itemMap[itemId];
+    const itemDoc = await getDoc(doc(db, "items", itemId));
+    if (itemDoc.exists()) {
+      const name = itemDoc.data().name || "Unknown";
+      setItemMap(prev => ({ ...prev, [itemId]: name }));
       return name;
     }
     return "Unknown";
@@ -32,10 +46,11 @@ function History() {
           const data = docSnap.data();
           const borrowerName = await fetchUserName(data.borrowerId);
           const lenderName = await fetchUserName(data.lenderId);
-          return { id: docSnap.id, ...data, borrowerName, lenderName };
+          const itemName = await fetchItemName(data.itemId);
+          return { id: docSnap.id, ...data, borrowerName, lenderName, itemName };
         })
       );
-      // merge without duplicates
+
       setRecords(prev => {
         const map = new Map(prev.map(r => [r.id, r]));
         recs.forEach(r => map.set(r.id, r));

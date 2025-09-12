@@ -27,7 +27,7 @@ export default function App() {
         <Routes>
           <Route path="/signup" element={<Signup />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+          <Route path="/" element={<PrivateRoute><Profile /></PrivateRoute>} />
           <Route path="/add" element={<PrivateRoute><AddItem /></PrivateRoute>} />
           <Route path="/browse" element={<PrivateRoute><BorrowItems /></PrivateRoute>} />
           <Route path="/history" element={<PrivateRoute><History /></PrivateRoute>} />
