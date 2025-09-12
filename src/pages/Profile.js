@@ -1,68 +1,178 @@
-// src/pages/Profile.js
+
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../firebase";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot, getDoc, doc } from "firebase/firestore";
 
-export default function Profile() {
-  const { currentUser, userDoc } = useAuth();
+
+import { motion } from "framer-motion";
+import { User, Star, Shield, BookOpen, Calendar } from "lucide-react"; // nice icons
+
+function Profile() {
+  const { currentUser } = useAuth();
+  const [userData, setUserData] = useState(null);
   const [history, setHistory] = useState([]);
+  const [userMap, setUserMap] = useState({});
+
+  // helper: fetch a user's name by id
+  const fetchUserName = async (uid) => {
+    if (userMap[uid]) return userMap[uid]; // cache hit
+    const userDoc = await getDoc(doc(db, "users", uid));
+    if (userDoc.exists()) {
+      const name = userDoc.data().name || "Unknown";
+      setUserMap((prev) => ({ ...prev, [uid]: name }));
+      return name;
+    }
+    return "Unknown";
+  };
 
   useEffect(() => {
     if (!currentUser) return;
-    const q = query(collection(db, "history"), where("lenderId", "==", currentUser.uid));
-    const q2 = query(collection(db, "history"), where("borrowerId", "==", currentUser.uid));
 
-    const unsub1 = onSnapshot(q, snap => {
-      setHistory(prev => {
-        const arr = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        return [...arr, ...prev.filter(p => !arr.find(a => a.id === p.id))];
-      });
-    });
-    const unsub2 = onSnapshot(q2, snap => {
-      setHistory(prev => {
-        const arr = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        return [...arr, ...prev.filter(p => !arr.find(a => a.id === p.id))];
-      });
+    // get current user info
+    getDoc(doc(db, "users", currentUser.uid)).then((docSnap) => {
+      if (docSnap.exists()) setUserData(docSnap.data());
     });
 
-    return () => { unsub1(); unsub2(); };
+    // listen to borrow history (as borrower or lender)
+    const q1 = query(
+      collection(db, "borrowing"),
+      where("borrowerId", "==", currentUser.uid)
+    );
+    const q2 = query(
+      collection(db, "borrowing"),
+      where("lenderId", "==", currentUser.uid)
+    );
+
+    const unsub1 = onSnapshot(q1, async (snapshot) => {
+      const recs = await Promise.all(
+        snapshot.docs.map(async (d) => {
+          const data = d.data();
+          const borrowerName = await fetchUserName(data.borrowerId);
+          const lenderName = await fetchUserName(data.lenderId);
+          return { id: d.id, ...data, borrowerName, lenderName };
+        })
+      );
+      setHistory((prev) => [...prev, ...recs]);
+    });
+
+    const unsub2 = onSnapshot(q2, async (snapshot) => {
+      const recs = await Promise.all(
+        snapshot.docs.map(async (d) => {
+          const data = d.data();
+          const borrowerName = await fetchUserName(data.borrowerId);
+          const lenderName = await fetchUserName(data.lenderId);
+          return { id: d.id, ...data, borrowerName, lenderName };
+        })
+      );
+      setHistory((prev) => [...prev, ...recs]);
+    });
+
+    return () => {
+      unsub1();
+      unsub2();
+    };
   }, [currentUser]);
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
-      <div className="max-w-4xl mx-auto">
-        {/* Profile Info */}
-        <div className="bg-white rounded-2xl shadow-md p-6 mb-8">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Profile</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <p><span className="font-semibold">Name:</span> {userDoc?.name}</p>
-            <p><span className="font-semibold">Email:</span> {userDoc?.email}</p>
-            <p><span className="font-semibold">Score:</span> {userDoc?.score ?? 0}</p>
-            <p><span className="font-semibold">Trust Score:</span> {userDoc?.trustScore ?? 0}</p>
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100 p-6">
+      {userData && (
+        <motion.div
+          className="mb-8 bg-white rounded-2xl shadow-lg p-6 border border-indigo-200"
+          initial={{ opacity: 0, y: -30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          <div className="flex items-center space-x-4">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-r from-purple-400 to-indigo-500 flex items-center justify-center text-white text-2xl font-bold shadow-md">
+              <User size={28} />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold text-indigo-700 flex items-center gap-2">
+                {userData.name} ✨
+              </h2>
+              <p className="text-gray-600">{userData.email}</p>
+            </div>
           </div>
-        </div>
 
-        {/* History */}
-        <div className="bg-white rounded-2xl shadow-md p-6">
-          <h3 className="text-xl font-bold text-gray-800 mb-4">Your Completed History</h3>
-          {history.length === 0 && (
-            <p className="text-gray-500">No history yet.</p>
-          )}
-          <div className="space-y-4">
-            {history.map(h => (
-              <div key={h.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition">
-                <p><span className="font-semibold">Item:</span> {h.itemId}</p>
-                <p><span className="font-semibold">Borrower:</span> {h.borrowerId}</p>
-                <p>
-                  <span className="font-semibold">Returned:</span>{" "}
-                  {h.returnedAt?.toDate ? h.returnedAt.toDate().toLocaleString() : h.returnedAt || "Not returned"}
-                </p>
-              </div>
-            ))}
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="flex items-center space-x-2 text-indigo-600">
+              <Star className="text-yellow-500" size={20} />
+              <span className="font-semibold">Score:</span>
+              <span>{userData.score}</span>
+            </div>
+            <div className="flex items-center space-x-2 text-indigo-600">
+              <Shield className="text-green-500" size={20} />
+              <span className="font-semibold">Trust:</span>
+              <span>{userData.trustScore}</span>
+            </div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      )}
+
+      <h3 className="text-xl font-bold text-indigo-800 mb-4 flex items-center gap-2">
+        <BookOpen /> My Borrow/Lend History
+      </h3>
+
+      {history.length === 0 ? (
+        <p className="text-gray-500">📭 No history found yet.</p>
+      ) : (
+        <motion.ul
+          className="space-y-4"
+          initial="hidden"
+          animate="visible"
+          variants={{
+            hidden: { opacity: 0 },
+            visible: {
+              opacity: 1,
+              transition: { staggerChildren: 0.15 },
+            },
+          }}
+        >
+          {history.map((h) => (
+            <motion.li
+              key={h.id}
+              className="border p-5 rounded-xl bg-white shadow-md hover:shadow-lg transition-all duration-300 border-indigo-100"
+              whileHover={{ scale: 1.02 }}
+              variants={{
+                hidden: { opacity: 0, y: 20 },
+                visible: { opacity: 1, y: 0 },
+              }}
+            >
+              <p>
+                <strong>📦 Item:</strong> {h.itemName}
+              </p>
+              <p>
+                <strong>🤝 Lender:</strong> {h.lenderName}
+              </p>
+              <p>
+                <strong>🙋 Borrower:</strong> {h.borrowerName}
+              </p>
+              <p>
+                <strong>Status:</strong>{" "}
+                <span
+                  className={`px-2 py-1 rounded-lg text-sm font-semibold ${
+                    h.status === "completed"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-yellow-100 text-yellow-700"
+                  }`}
+                >
+                  {h.status}
+                </span>
+              </p>
+              {h.createdAt?.seconds && (
+                <p className="flex items-center gap-1 text-gray-500 text-sm mt-2">
+                  <Calendar size={14} />{" "}
+                  {new Date(h.createdAt.seconds * 1000).toLocaleString()}
+                </p>
+              )}
+            </motion.li>
+          ))}
+        </motion.ul>
+      )}
     </div>
   );
 }
+
+export default Profile;
+

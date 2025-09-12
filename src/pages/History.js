@@ -1,92 +1,95 @@
-// src/pages/History.js
 import React, { useEffect, useState } from "react";
-import { db, auth } from "../firebase";
-import { collection, query, where, onSnapshot, addDoc, deleteDoc, doc, updateDoc, serverTimestamp, increment } from "firebase/firestore";
+import { db } from "../firebase";
+import { collection, query, where, onSnapshot, getDoc, doc } from "firebase/firestore";
+import { useAuth } from "../context/AuthContext";
+import { FaUser, FaBoxOpen, FaCalendarAlt, FaCheckCircle } from "react-icons/fa";
 
-export default function History() {
-  const user = auth.currentUser;
-  const [borrows, setBorrows] = useState([]);
+function History() {
+  const { currentUser } = useAuth();
+  const [records, setRecords] = useState([]);
+  const [userMap, setUserMap] = useState({});
 
-  useEffect(() => {
-    if (!user) return;
-    // show borrowings where user is lender or borrower
-    const q = query(collection(db, "borrowing"), where("lenderId", "==", user.uid));
-    const q2 = query(collection(db, "borrowing"), where("borrowerId", "==", user.uid));
-    // merge real-time listeners
-    const unsub1 = onSnapshot(q, snap => {
-      setBorrows(prev => {
-        const lenderList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        // combine with others later (force refresh)
-        return lenderList;
-      });
-    });
-    const unsub2 = onSnapshot(q2, snap => {
-      setBorrows(prev => {
-        const borrowerList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        // combine unique ids
-        const map = new Map();
-        prev.forEach(p => map.set(p.id, p));
-        borrowerList.forEach(b => map.set(b.id, b));
-        return Array.from(map.values());
-      });
-    });
-
-    return () => { unsub1(); unsub2(); };
-  }, [user]);
-
-  const confirmReturn = async (b) => {
-    // only lender confirms return
-    if (user.uid !== b.lenderId) return alert("Only lender can confirm return.");
-    try {
-      // add to history
-      await addDoc(collection(db, "history"), {
-        itemId: b.itemId,
-        lenderId: b.lenderId,
-        borrowerId: b.borrowerId,
-        returnedAt: serverTimestamp()
-      });
-
-      // delete borrowing record
-      await deleteDoc(doc(db, "borrowing", b.id));
-
-      // update item to available
-      await updateDoc(doc(db, "items", b.itemId), {
-        available: true,
-        borrowerId: null
-      });
-
-      // award points to lender and increase borrower trust
-      await updateDoc(doc(db, "users", b.lenderId), {
-        score: increment(10)
-      });
-      await updateDoc(doc(db, "users", b.borrowerId), {
-        trustScore: increment(1)
-      });
-
-      alert("Return confirmed and scores updated.");
-    } catch (err) {
-      alert(err.message);
+  const fetchUserName = async (uid) => {
+    if (userMap[uid]) return userMap[uid];
+    const userDoc = await getDoc(doc(db, "users", uid));
+    if (userDoc.exists()) {
+      const name = userDoc.data().name || "Unknown";
+      setUserMap(prev => ({ ...prev, [uid]: name }));
+      return name;
     }
+    return "Unknown";
   };
 
+  useEffect(() => {
+    if (!currentUser) return;
+
+    const q1 = query(collection(db, "borrowing"), where("lenderId", "==", currentUser.uid));
+    const q2 = query(collection(db, "borrowing"), where("borrowerId", "==", currentUser.uid));
+
+    const processSnapshot = async (snapshot) => {
+      const recs = await Promise.all(
+        snapshot.docs.map(async (docSnap) => {
+          const data = docSnap.data();
+          const borrowerName = await fetchUserName(data.borrowerId);
+          const lenderName = await fetchUserName(data.lenderId);
+          return { id: docSnap.id, ...data, borrowerName, lenderName };
+        })
+      );
+      // merge without duplicates
+      setRecords(prev => {
+        const map = new Map(prev.map(r => [r.id, r]));
+        recs.forEach(r => map.set(r.id, r));
+        return Array.from(map.values());
+      });
+    };
+
+    const unsub1 = onSnapshot(q1, processSnapshot);
+    const unsub2 = onSnapshot(q2, processSnapshot);
+
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }, [currentUser]);
+
   return (
-    <div>
-      <h2>Active Borrowings (Lender/Borrower)</h2>
-      {borrows.length === 0 && <p>No active borrowings.</p>}
-      {borrows.map(b => (
-        <div key={b.id} style={{ border: "1px solid #eee", padding: 8, marginBottom: 8 }}>
-          <p><strong>Item:</strong> {b.itemId}</p>
-          <p><strong>Lender:</strong> {b.lenderId}</p>
-          <p><strong>Borrower:</strong> {b.borrowerId}</p>
-          <p><strong>Status:</strong> {b.status}</p>
-          {user.uid === b.borrowerId && <small>Waiting for pickup / return confirmation by lender.</small>}
-          {user.uid === b.lenderId && (
-            <div>
-              <button onClick={() => confirmReturn(b)}>Confirm Return</button>
+    <div className="min-h-screen bg-gradient-to-r from-purple-50 via-pink-50 to-indigo-50 p-6">
+      <h2 className="text-3xl font-bold text-indigo-600 mb-6 flex items-center gap-2">
+        <FaBoxOpen className="text-purple-500" /> Borrowing History
+      </h2>
+
+      {records.length === 0 ? (
+        <p className="text-gray-500">No records found. 📭</p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          {records.map(r => (
+            <div
+              key={r.id}
+              className="bg-white shadow-md rounded-2xl p-4 flex flex-col transition-transform transform hover:scale-105 hover:shadow-lg"
+            >
+              <h4 className="text-lg font-semibold text-gray-800 mb-2">
+                <FaBoxOpen className="inline text-indigo-400 mr-2" /> {r.itemName}
+              </h4>
+              <p className="text-gray-600 mb-1 flex items-center gap-2">
+                <FaUser className="text-pink-400" /> Lender: {r.lenderName}
+              </p>
+              <p className="text-gray-600 mb-1 flex items-center gap-2">
+                <FaUser className="text-green-400" /> Borrower: {r.borrowerName}
+              </p>
+              <p className="text-gray-500 mb-2 flex items-center gap-2">
+                <FaCheckCircle className="text-indigo-300" /> Status: {r.status}
+              </p>
+              {r.createdAt?.seconds && (
+                <p className="text-gray-400 text-sm flex items-center gap-2">
+                  <FaCalendarAlt /> {new Date(r.createdAt.seconds * 1000).toLocaleString()}
+                </p>
+              )}
             </div>
-          )}
+          ))}
         </div>
-      ))}
+      )}
     </div>
   );
 }
+
+export default History;

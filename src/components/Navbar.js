@@ -24,9 +24,7 @@ export default function Navbar() {
 
           {/* Desktop Links */}
           <div className="hidden md:flex space-x-6 items-center">
-            <Link to="/" className="text-gray-700 hover:text-indigo-500 font-medium transition">
-              Dashboard
-            </Link>
+           
             
             
             <Link to="/history" className="text-gray-700 hover:text-indigo-500 font-medium transition">
