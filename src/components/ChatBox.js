@@ -7,20 +7,18 @@ export default function Chat() {
   const handleSend = async () => {
     if (!newMessage.trim()) return;
 
-    // Add user message
     setMessages(prev => [...prev, { sender: "user", text: newMessage }]);
     const messageToSend = newMessage;
     setNewMessage("");
 
-    // Send to AI
-    const res = await fetch("http://127.0.0.1:5000/chat", {
+    const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: messageToSend }),
     });
+
     const data = await res.json();
 
-    // Add AI reply
     setMessages(prev => [...prev, { sender: "ai", text: data.reply }]);
   };
 
@@ -33,6 +31,7 @@ export default function Chat() {
           </div>
         ))}
       </div>
+
       <div className="input-area">
         <input
           value={newMessage}
